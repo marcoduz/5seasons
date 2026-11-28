@@ -2,6 +2,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/services/supabase';
+import '../admin-theme.css';
 
 const LIMITE_NOME_EXPEDICAO = 80;
 
@@ -215,269 +216,266 @@ export function DepoimentosForm() {
     }
   }
 
+  if (carregandoDados) {
+    return (
+      <div className="ui-page">
+        <div className="ui-state">Carregando dados do depoimento...</div>
+      </div>
+    );
+  }
+
   return (
-    <div style={{ padding: '24px 0', maxWidth: 760 }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
+    <div className="ui-page" style={{ maxWidth: 820 }}>
+      <Link to="/admin/depoimentos" className="ui-back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        Voltar para Depoimentos
+      </Link>
+
+      <div className="ui-page-header">
         <div>
-          <Link
-            to="/admin/depoimentos"
-            style={{
-              fontSize: 13,
-              color: '#64748b',
-              textDecoration: 'none',
-              display: 'inline-block',
-              marginBottom: 6,
-            }}
-          >
-            &larr; Voltar para Depoimentos
-          </Link>
-          <h1 style={{ margin: 0, fontSize: 26, color: 'var(--verde-escuro, #2f4842)' }}>
+          <h1 className="ui-page-title">
             {isEditing ? 'Editar Depoimento' : 'Novo Depoimento'}
           </h1>
+          <p className="ui-page-subtitle">
+            Cadastre ou edite o relato do viajante e gerencie sua publicação no site.
+          </p>
         </div>
       </div>
 
-      {carregandoDados ? (
-        <div style={{ padding: '48px 0', color: '#64748b' }}>Carregando dados do depoimento...</div>
-      ) : (
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            background: '#ffffff',
-            padding: '28px 28px 24px',
-            borderRadius: 12,
-            border: '1px solid rgba(47, 72, 66, 0.1)',
-            boxShadow: '0 2px 12px rgba(0, 0, 0, 0.03)',
-            overflowY: 'scroll',
-          }}
-        >
-          {erro && <div className="ui-form-error">{erro}</div>}
+      <form
+        onSubmit={handleSubmit}
+        style={{
+          background: '#ffffff',
+          padding: '28px 28px 24px',
+          borderRadius: 12,
+          border: '1px solid rgba(47, 72, 66, 0.1)',
+          boxShadow: '0 2px 12px rgba(0, 0, 0, 0.03)',
+        }}
+      >
+        {erro && <div className="ui-form-error">{erro}</div>}
 
-          <div className="ui-form-row">
-            <div className="ui-field" style={{ flex: 1 }}>
-              <label htmlFor="depNome">Nome do Cliente *</label>
-              <input
-                id="depNome"
-                type="text"
-                placeholder="Ex: Mariana Silva"
-                value={nomeCliente}
-                onChange={(e) => setNomeCliente(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="ui-field" style={{ maxWidth: 110 }}>
-              <label htmlFor="depOrdem">Ordem</label>
-              <input
-                id="depOrdem"
-                type="number"
-                step={1}
-                value={ordem}
-                onChange={(e) => setOrdem(Number(e.target.value))}
-              />
-            </div>
-          </div>
-
-          <div className="ui-form-row">
-            <div className="ui-field" style={{ flex: 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label htmlFor="depNomeExpedicao">Nome da Expedição (Exibido no site)</label>
-                <span style={{ fontSize: 11.5, color: '#64748b' }}>
-                  {nomeExpedicao.length}/{LIMITE_NOME_EXPEDICAO}
-                </span>
-              </div>
-              <input
-                id="depNomeExpedicao"
-                type="text"
-                maxLength={LIMITE_NOME_EXPEDICAO}
-                placeholder="Ex: Chapada das Mesas"
-                value={nomeExpedicao}
-                onChange={(e) => setNomeExpedicao(e.target.value)}
-              />
-            </div>
-
-            <div className="ui-field" style={{ flex: 1 }}>
-              <label htmlFor="depExpedicao">Vincular a uma Expedição (Opcional)</label>
-              <select
-                id="depExpedicao"
-                value={expedicaoId}
-                onChange={(e) => handleChangeExpedicaoVinculada(e.target.value)}
-              >
-                <option value="">Sem vínculo específico</option>
-                {expedicoes.map((exp) => (
-                  <option key={exp.id} value={exp.id}>
-                    {exp.nome}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="ui-field">
-            <label htmlFor="depTexto">Depoimento *</label>
-            <textarea
-              id="depTexto"
-              rows={5}
-              placeholder="Escreva o relato do viajante..."
-              value={depoimentoTexto}
-              onChange={(e) => setDepoimentoTexto(e.target.value)}
+        <div className="ui-form-row">
+          <div className="ui-field" style={{ flex: 1 }}>
+            <label htmlFor="depNome">
+              Nome do Cliente <span className="ui-required">*</span>
+            </label>
+            <input
+              id="depNome"
+              type="text"
+              placeholder="Ex: Mariana Silva"
+              value={nomeCliente}
+              onChange={(e) => setNomeCliente(e.target.value)}
               required
-              style={{ lineHeight: 1.5 }}
             />
           </div>
 
-          <div className="ui-form-row" style={{ alignItems: 'flex-start', marginTop: 12 }}>
-            <div className="ui-field" style={{ flex: 1 }}>
-              <label>Foto da Viagem (Moldura Polaroid)</label>
-              <label className="ui-file-upload" style={{ marginTop: 6 }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M12 16V4" />
-                  <path d="m7 9 5-5 5 5" />
-                  <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-                </svg>
-                Selecionar Foto
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleSelectFotoViagem}
-                />
-              </label>
+          <div className="ui-field" style={{ maxWidth: 110 }}>
+            <label htmlFor="depOrdem">Ordem</label>
+            <input
+              id="depOrdem"
+              type="number"
+              step={1}
+              value={ordem}
+              onChange={(e) => setOrdem(Number(e.target.value))}
+            />
+          </div>
+        </div>
 
-              {fotoViagemUrl && (
-                <div style={{ marginTop: 10 }}>
-                  <img
-                    src={fotoViagemUrl}
-                    alt="Preview Viagem"
-                    style={{
-                      width: '100%',
-                      maxWidth: 220,
-                      height: 130,
-                      objectFit: 'cover',
-                      borderRadius: 8,
-                      display: 'block',
-                      border: '1px solid #cbd5e1',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFotoViagemUrl('');
-                      setFotoViagemFile(null);
-                    }}
-                    style={{
-                      marginTop: 6,
-                      color: '#be123c',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      padding: 0,
-                    }}
-                  >
-                    Remover foto
-                  </button>
-                </div>
-              )}
+        <div className="ui-form-row">
+          <div className="ui-field" style={{ flex: 1 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label htmlFor="depNomeExpedicao">Nome da Expedição (Exibido no site)</label>
+              <span style={{ fontSize: 11.5, color: '#64748b' }}>
+                {nomeExpedicao.length}/{LIMITE_NOME_EXPEDICAO}
+              </span>
             </div>
-
-            <div className="ui-field" style={{ flex: 1 }}>
-              <label>Foto de Perfil / Avatar (Opcional)</label>
-              <label className="ui-file-upload" style={{ marginTop: 6 }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M12 16V4" />
-                  <path d="m7 9 5-5 5 5" />
-                  <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-                </svg>
-                Selecionar Avatar
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleSelectFotoPerfil}
-                />
-              </label>
-
-              {fotoPerfilUrl && (
-                <div style={{ marginTop: 10 }}>
-                  <img
-                    src={fotoPerfilUrl}
-                    alt="Preview Avatar"
-                    style={{
-                      width: 68,
-                      height: 68,
-                      objectFit: 'cover',
-                      borderRadius: '50%',
-                      display: 'block',
-                      border: '1px solid #cbd5e1',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFotoPerfilUrl('');
-                      setFotoPerfilFile(null);
-                    }}
-                    style={{
-                      marginTop: 6,
-                      color: '#be123c',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      padding: 0,
-                    }}
-                  >
-                    Remover avatar
-                  </button>
-                </div>
-              )}
-            </div>
+            <input
+              id="depNomeExpedicao"
+              type="text"
+              maxLength={LIMITE_NOME_EXPEDICAO}
+              placeholder="Ex: Chapada das Mesas"
+              value={nomeExpedicao}
+              onChange={(e) => setNomeExpedicao(e.target.value)}
+            />
           </div>
 
-          <div style={{ marginTop: 18 }}>
-            <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                cursor: 'pointer',
-                fontSize: 14,
-                fontWeight: 600,
-                color: 'var(--verde-escuro, #2f4842)',
-              }}
+          <div className="ui-field" style={{ flex: 1 }}>
+            <label htmlFor="depExpedicao">Vincular a uma Expedição (Opcional)</label>
+            <select
+              id="depExpedicao"
+              value={expedicaoId}
+              onChange={(e) => handleChangeExpedicaoVinculada(e.target.value)}
             >
+              <option value="">Sem vínculo específico</option>
+              {expedicoes.map((exp) => (
+                <option key={exp.id} value={exp.id}>
+                  {exp.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="ui-field">
+          <label htmlFor="depTexto">
+            Depoimento <span className="ui-required">*</span>
+          </label>
+          <textarea
+            id="depTexto"
+            rows={5}
+            placeholder="Escreva o relato do viajante..."
+            value={depoimentoTexto}
+            onChange={(e) => setDepoimentoTexto(e.target.value)}
+            required
+            style={{ lineHeight: 1.5 }}
+          />
+        </div>
+
+        <div className="ui-form-row" style={{ alignItems: 'flex-start', marginTop: 12 }}>
+          <div className="ui-field" style={{ flex: 1 }}>
+            <label>Foto da Viagem (Moldura Polaroid)</label>
+            <label className="ui-file-upload" style={{ marginTop: 6 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M12 16V4" />
+                <path d="m7 9 5-5 5 5" />
+                <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+              Selecionar Foto
               <input
-                type="checkbox"
-                checked={ativo}
-                onChange={(e) => setAtivo(e.target.checked)}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleSelectFotoViagem}
               />
-              Publicado na página pública (visível para visitantes)
             </label>
+
+            {fotoViagemUrl && (
+              <div style={{ marginTop: 10 }}>
+                <img
+                  src={fotoViagemUrl}
+                  alt="Preview Viagem"
+                  style={{
+                    width: '100%',
+                    maxWidth: 220,
+                    height: 130,
+                    objectFit: 'cover',
+                    borderRadius: 8,
+                    display: 'block',
+                    border: '1px solid #cbd5e1',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFotoViagemUrl('');
+                    setFotoViagemFile(null);
+                  }}
+                  style={{
+                    marginTop: 6,
+                    color: '#be123c',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    padding: 0,
+                  }}
+                >
+                  Remover foto
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className="ui-modal-footer" style={{ marginTop: 28 }}>
-            <Link
-              to="/admin/depoimentos"
-              className="ui-btn-ghost"
-              style={{ textDecoration: 'none' }}
-            >
-              Cancelar
-            </Link>
-            <button type="submit" className="ui-btn-solid" disabled={salvando}>
-              {salvando ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Cadastrar Depoimento'}
-            </button>
+          <div className="ui-field" style={{ flex: 1 }}>
+            <label>Foto de Perfil / Avatar (Opcional)</label>
+            <label className="ui-file-upload" style={{ marginTop: 6 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M12 16V4" />
+                <path d="m7 9 5-5 5 5" />
+                <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+              Selecionar Avatar
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleSelectFotoPerfil}
+              />
+            </label>
+
+            {fotoPerfilUrl && (
+              <div style={{ marginTop: 10 }}>
+                <img
+                  src={fotoPerfilUrl}
+                  alt="Preview Avatar"
+                  style={{
+                    width: 68,
+                    height: 68,
+                    objectFit: 'cover',
+                    borderRadius: '50%',
+                    display: 'block',
+                    border: '1px solid #cbd5e1',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFotoPerfilUrl('');
+                    setFotoPerfilFile(null);
+                  }}
+                  style={{
+                    marginTop: 6,
+                    color: '#be123c',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    padding: 0,
+                  }}
+                >
+                  Remover avatar
+                </button>
+              </div>
+            )}
           </div>
-        </form>
-      )}
+        </div>
+
+        <div style={{ marginTop: 18 }}>
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              cursor: 'pointer',
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--verde-escuro, #2f4842)',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={ativo}
+              onChange={(e) => setAtivo(e.target.checked)}
+            />
+            Publicado na página pública (visível para visitantes)
+          </label>
+        </div>
+
+        <div className="ui-modal-footer" style={{ marginTop: 28 }}>
+          <Link
+            to="/admin/depoimentos"
+            className="ui-btn-ghost"
+            style={{ textDecoration: 'none' }}
+          >
+            Cancelar
+          </Link>
+          <button type="submit" className="ui-btn-solid" disabled={salvando}>
+            {salvando ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Cadastrar Depoimento'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
