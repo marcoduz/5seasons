@@ -256,6 +256,7 @@ export function DepoimentosForm() {
             borderRadius: 12,
             border: '1px solid rgba(47, 72, 66, 0.1)',
             boxShadow: '0 2px 12px rgba(0, 0, 0, 0.03)',
+            overflowY: 'scroll',
           }}
         >
           {erro && <div className="ui-form-error">{erro}</div>}
