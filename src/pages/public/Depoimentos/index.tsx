@@ -29,6 +29,23 @@ const EXEMPLOS_FALLBACK: Depoimento[] = [
   },
 ];
 
+const PLATAFORMAS_AVALIACAO = [
+  {
+    nome: 'Tripadvisor',
+    subtitulo: '5seasons',
+    href: 'https://www.tripadvisor.com.br/UserReviewEdit-g5569659-d34845295-5_Seasons_Experience_Expedicoes-Guabiju_State_of_Rio_Grande_do_Sul.html',
+    imagem: '/qrcode-tripadvisor.jpeg',
+    alt: 'QR Code TripAdvisor 5 Seasons',
+  },
+  // {
+  //   nome: 'Tripadvisor',
+  //   subtitulo: '5seasons',
+  //   href: 'https://www.tripadvisor.com.br/UserReviewEdit-g5569659-d34845295-5_Seasons_Experience_Expedicoes-Guabiju_State_of_Rio_Grande_do_Sul.html',
+  //   imagem: '/qrcode-tripadvisor.jpeg',
+  //   alt: 'QR Code TripAdvisor 5 Seasons',
+  // },
+];
+
 async function converterParaWebP(file: File, maxWidth = 1200, quality = 0.84): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -349,6 +366,35 @@ export function Depoimentos() {
                   Deixe o seu relato
                 </button>
               </div>
+
+              <div className="plataformas-wrapper">
+                <p className="depoimentos-subtitle">
+                  Mais histórias de quem já embarcou conosco
+                </p>
+
+                <div className="plataformas-grid">
+                  {PLATAFORMAS_AVALIACAO.map((plataforma) => (
+                    <a
+                      key={plataforma.nome}
+                      href={plataforma.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="plataforma-box"
+                    >
+                      <img
+                        src={plataforma.imagem}
+                        alt={plataforma.alt}
+                        className="plataforma-img"
+                      />
+                      <div className="plataforma-text">
+                        <span className="plataforma-title">{plataforma.subtitulo}</span>
+                        <strong className="plataforma-subtitle">{plataforma.nome}</strong>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+
             </>
           )
         )}
