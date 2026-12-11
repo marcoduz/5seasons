@@ -37,13 +37,13 @@ const PLATAFORMAS_AVALIACAO = [
     imagem: '/qrcode-tripadvisor.jpeg',
     alt: 'QR Code TripAdvisor 5 Seasons',
   },
-  // {
-  //   nome: 'Tripadvisor',
-  //   subtitulo: '5seasons',
-  //   href: 'https://www.tripadvisor.com.br/UserReviewEdit-g5569659-d34845295-5_Seasons_Experience_Expedicoes-Guabiju_State_of_Rio_Grande_do_Sul.html',
-  //   imagem: '/qrcode-tripadvisor.jpeg',
-  //   alt: 'QR Code TripAdvisor 5 Seasons',
-  // },
+  {
+    nome: 'Google',
+    subtitulo: '5seasons',
+    href: 'https://g.page/r/CSCaJ7Bcr_u2ECE/review',
+    imagem: '/qrcode-google.jpeg',
+    alt: 'QR Code Google 5 Seasons',
+  },
 ];
 
 async function converterParaWebP(file: File, maxWidth = 1200, quality = 0.84): Promise<Blob> {
