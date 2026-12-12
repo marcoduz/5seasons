@@ -10,6 +10,7 @@ import {
   obterPrecoPrioritario,
   obterSimboloMoeda,
 } from '@/utils/precos';
+import { SearchSelect } from '@/components/searchSelect';
 import '../admin-theme.css';
 
 type Tab = 'geral' | 'valores';
@@ -22,6 +23,14 @@ interface LoteDraft {
   preco_single: number;
   vagas_gatilho: number;
 }
+
+const STATUS_OPCOES = [
+  { value: 'Ativo', label: 'Ativo' },
+  { value: 'Em breve', label: 'Em breve' },
+  { value: 'Esgotado', label: 'Esgotado' },
+  { value: 'Encerrado', label: 'Encerrado' },
+  { value: 'Cancelado', label: 'Cancelado' },
+];
 
 const EMPTY_FORM = {
   nome: '',
@@ -379,34 +388,36 @@ export function PacoteForm() {
 
             <div className="ui-form-row">
               <div className={`ui-field${fieldErrors.expedicao_id ? ' has-error' : ''}`} style={{ flex: 2 }}>
-                <label>
+                <label htmlFor="pacoteExpedicao">
                   Expedição Base <span className="ui-required">*</span>
                 </label>
-                <select
+                <SearchSelect
+                  id="pacoteExpedicao"
                   value={form.expedicao_id}
-                  onChange={(e) => {
-                    updateField('expedicao_id', e.target.value);
+                  onChange={(val) => {
+                    updateField('expedicao_id', val);
                     if (fieldErrors.expedicao_id) setFieldErrors((f) => ({ ...f, expedicao_id: false }));
                   }}
                   disabled={!isNew}
-                >
-                  <option value="">Selecione...</option>
-                  {expedicoes.map((exp) => (
-                    <option key={exp.id} value={exp.id}>
-                      {exp.nome}
-                    </option>
-                  ))}
-                </select>
+                  hasError={Boolean(fieldErrors.expedicao_id)}
+                  placeholder="Selecione uma expedição..."
+                  searchPlaceholder="Digite o nome da expedição..."
+                  options={expedicoes.map((exp) => ({
+                    value: exp.id,
+                    label: exp.nome,
+                  }))}
+                />
               </div>
               <div className="ui-field" style={{ flex: 1 }}>
-                <label>Status</label>
-                <select value={form.status} onChange={(e) => updateField('status', e.target.value)}>
-                  <option value="Ativo">Ativo</option>
-                  <option value="Em breve">Em breve</option>
-                  <option value="Esgotado">Esgotado</option>
-                  <option value="Encerrado">Encerrado</option>
-                  <option value="Cancelado">Cancelado</option>
-                </select>
+                <label htmlFor="pacoteStatus">Status</label>
+                <SearchSelect
+                  id="pacoteStatus"
+                  value={form.status}
+                  onChange={(val) => updateField('status', val)}
+                  placeholder="Selecione o status..."
+                  searchPlaceholder="Pesquisar status..."
+                  options={STATUS_OPCOES}
+                />
               </div>
             </div>
 
@@ -564,17 +575,18 @@ export function PacoteForm() {
             {/* Seletor da Moeda Principal do Pacote */}
             <div className="ui-field" style={{ maxWidth: '300px', marginBottom: '24px' }}>
               <label htmlFor="pacoteMoeda">Moeda dos Valores</label>
-              <select
+              <SearchSelect
                 id="pacoteMoeda"
                 value={form.moeda}
-                onChange={(e) => updateField('moeda', normalizarMoeda(e.target.value))}
-              >
-                {MOEDAS_OPCOES.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => updateField('moeda', normalizarMoeda(val))}
+                placeholder="Selecione a moeda..."
+                searchPlaceholder="Pesquisar moeda..."
+                options={MOEDAS_OPCOES.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                  keywords: `${opt.value} ${opt.simbolo}`,
+                }))}
+              />
               <span className="ui-hint">
                 No site, o valor principal será exibido nesta moeda e as demais aparecerão convertidas abaixo.
               </span>
@@ -711,20 +723,29 @@ export function PacoteForm() {
             </div>
 
             <div className="ui-field" style={{ borderTop: '1px solid var(--beje-claro)', paddingTop: '24px', maxWidth: '380px' }}>
-              <label>Forçar Lote em Vigor (Manual)</label>
-              <select value={form.lote_atual} onChange={(e) => updateField('lote_atual', Number(e.target.value))}>
-                {lotes.map((l) => {
+              <label htmlFor="pacoteLoteAtual">Forçar Lote em Vigor (Manual)</label>
+              <SearchSelect
+                id="pacoteLoteAtual"
+                value={String(form.lote_atual)}
+                onChange={(val) => updateField('lote_atual', Number(val))}
+                placeholder="Selecione o lote..."
+                searchPlaceholder="Pesquisar lote..."
+                options={lotes.map((l) => {
                   const prioritario = obterPrecoPrioritario(l);
-                  return (
-                    <option key={l.lote_numero} value={l.lote_numero}>
-                      Lote {l.lote_numero}{' '}
-                      {prioritario
-                        ? `— ${formatarMoeda(prioritario.preco, form.moeda)} (${prioritario.label})`
-                        : '— Não definido'}
-                    </option>
-                  );
+                  return {
+                    value: String(l.lote_numero),
+                    label: `Lote ${l.lote_numero}`,
+                    keywords: `lote ${l.lote_numero} ${prioritario?.label || ''}`,
+                    rightContent: (
+                      <span style={{ fontSize: 12.5, color: 'var(--text-muted, #64748b)' }}>
+                        {prioritario
+                          ? `${formatarMoeda(prioritario.preco, form.moeda)} (${prioritario.label})`
+                          : 'Não definido'}
+                      </span>
+                    ),
+                  };
                 })}
-              </select>
+              />
               <span className="ui-hint">
                 O sistema avança automaticamente com as reservas, mas você pode sobrescrevê-lo manualmente aqui se necessário.
               </span>

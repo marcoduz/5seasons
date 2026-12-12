@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/services/supabase";
 import type { Pacote } from "@/types";
 import { formatarMoeda, obterOpcoesAcomodacao } from "@/utils/precos";
+import { SearchSelect } from "@/components/searchSelect";
 import "../admin-theme.css";
 
 interface PacoteComExpedicao extends Pacote {
@@ -11,6 +12,21 @@ interface PacoteComExpedicao extends Pacote {
 }
 
 const VISIBILIDADE_OPCOES = ["Visíveis", "Ocultos", "Todos"];
+
+const STATUS_FILTRO_OPCOES = [
+  { value: "", label: "Todos os Status" },
+  { value: "Ativo", label: "Ativo" },
+  { value: "Esgotado", label: "Esgotado" },
+  { value: "Em breve", label: "Em breve" },
+  { value: "Encerrado", label: "Encerrado" },
+  { value: "Cancelado", label: "Cancelado" },
+];
+
+const VAGAS_FILTRO_OPCOES = [
+  { value: "", label: "Todas as Vagas" },
+  { value: "com_vagas", label: "Com Vagas" },
+  { value: "esgotado", label: "Esgotados" },
+];
 
 export function PacotesList() {
   const [pacotes, setPacotes] = useState<PacoteComExpedicao[]>([]);
@@ -227,7 +243,7 @@ export function PacotesList() {
       `}</style>
 
       {/* ÁREA SUPERIOR FIXA (Cabeçalho e Filtros) */}
-      <div style={{ flexShrink: 0 }}>
+      <div style={{ flexShrink: 0, position: "relative", zIndex: 20 }}>
         <div className="ui-page-header">
           <div>
             <h1 className="ui-page-title">Pacotes (Datas e Valores)</h1>
@@ -307,26 +323,16 @@ export function PacotesList() {
           </div>
 
           {/* Filtro por Status */}
-          <select
+          <SearchSelect
             value={statusFiltro}
-            onChange={(e) => setStatusFiltro(e.target.value)}
-            style={{
-              padding: "10px 12px",
-              borderRadius: "6px",
-              border: "1px solid var(--beje-claro)",
-              background: "var(--warm-white)",
-              color: "var(--ink)",
-              fontSize: "13px",
-              fontFamily: "inherit",
-            }}
-          >
-            <option value="">Todos os Status</option>
-            <option value="Ativo">Ativo</option>
-            <option value="Esgotado">Esgotado</option>
-            <option value="Em breve">Em breve</option>
-            <option value="Encerrado">Encerrado</option>
-            <option value="Cancelado">Cancelado</option>
-          </select>
+            onChange={setStatusFiltro}
+            placeholder="Todos os Status"
+            searchPlaceholder="Pesquisar status..."
+            clearable
+            ariaLabel="Filtrar por status"
+            style={{ width: 185 }}
+            options={STATUS_FILTRO_OPCOES}
+          />
 
           {/* Filtro por Data */}
           <div
@@ -334,9 +340,11 @@ export function PacotesList() {
               display: "flex",
               alignItems: "center",
               gap: "6px",
+              minHeight: "42px",
+              boxSizing: "border-box",
               background: "var(--warm-white)",
               border: "1px solid var(--beje-claro)",
-              borderRadius: "6px",
+              borderRadius: "8px",
               padding: "4px 10px",
             }}
           >
@@ -382,23 +390,16 @@ export function PacotesList() {
           </div>
 
           {/* Filtro por Vagas */}
-          <select
+          <SearchSelect
             value={vagasFiltro}
-            onChange={(e) => setVagasFiltro(e.target.value)}
-            style={{
-              padding: "10px 12px",
-              borderRadius: "6px",
-              border: "1px solid var(--beje-claro)",
-              background: "var(--warm-white)",
-              color: "var(--ink)",
-              fontSize: "13px",
-              fontFamily: "inherit",
-            }}
-          >
-            <option value="">Todas as Vagas</option>
-            <option value="com_vagas">Com Vagas</option>
-            <option value="esgotado">Esgotados</option>
-          </select>
+            onChange={setVagasFiltro}
+            placeholder="Todas as Vagas"
+            searchPlaceholder="Pesquisar vagas..."
+            clearable
+            ariaLabel="Filtrar por vagas"
+            style={{ width: 180 }}
+            options={VAGAS_FILTRO_OPCOES}
+          />
         </div>
       </div>
 
