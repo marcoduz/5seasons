@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/services/supabase";
 import type { Pacote } from "@/types";
-import { formatarMoedaBRL, obterOpcoesAcomodacao } from "@/utils/precos";
+import { formatarMoeda, obterOpcoesAcomodacao } from "@/utils/precos";
 import "../admin-theme.css";
 
 interface PacoteComExpedicao extends Pacote {
@@ -582,7 +582,7 @@ export function PacotesList() {
                                 fontWeight: 600,
                               }}
                             >
-                              {formatarMoedaBRL(opcaoPrioritaria.preco)}
+                              {formatarMoeda(opcaoPrioritaria.preco, pacote.moeda)}
                             </div>
                             <div
                               style={{

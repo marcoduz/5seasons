@@ -1,11 +1,11 @@
+// src/pages/public/Home/index.tsx
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/services/supabase';
 import {
-  formatarMoedaBRL,
-  formatarMoedaEUR,
-  formatarMoedaUSD,
+  formatarMoeda,
   obterOpcoesAcomodacao,
+  obterValoresConvertidos,
 } from '@/utils/precos';
 
 function formatarDataCard(inicio: string, fim: string) {
@@ -56,6 +56,7 @@ export function HomePublica() {
         .select(`
           id, 
           nome,
+          moeda,
           data_inicio, 
           data_fim, 
           preco_single,
@@ -174,8 +175,12 @@ export function HomePublica() {
             const opcaoPrioritaria = opcoesPreco[0] || null;
             const precoFinal = opcaoPrioritaria?.preco || null;
 
-            const valorEmDolar = precoFinal && cotacaoDolar ? precoFinal / cotacaoDolar : null;
-            const valorEmEuro = precoFinal && cotacaoEuro ? precoFinal / cotacaoEuro : null;
+            const valoresConvertidos = precoFinal
+              ? obterValoresConvertidos(precoFinal, pacote.moeda, {
+                  usdBrl: cotacaoDolar,
+                  eurBrl: cotacaoEuro,
+                })
+              : [];
 
             const labelPreco = [
               pacote.lote_atual ? `${pacote.lote_atual}º Lote` : null,
@@ -185,8 +190,7 @@ export function HomePublica() {
               .join(' · ');
 
             return (
-              <Link to={`/expedicoes/${pacote.expedicao_id}`} className="exp-card" key={pacote.id}>
-                {/* Metade Superior: Mídia Limpa */}
+              <Link to={`/expedicoes/${pacote.expedicao_id}?pacote=${pacote.id}`} className="exp-card" key={pacote.id}>
                 <div className="exp-card-media">
                   <div
                     className="exp-card-img"
@@ -198,7 +202,6 @@ export function HomePublica() {
                   </div>
                 </div>
 
-                {/* Metade Inferior: Corpo Editorial Claro */}
                 <div className="exp-card-body">
                   <div className="exp-card-date">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -218,12 +221,17 @@ export function HomePublica() {
                       {precoFinal ? (
                         <>
                           <small>{labelPreco}</small>
-                          <strong>{formatarMoedaBRL(precoFinal)}</strong>
-                          <div className="moedas-estrangeiras">
-                            {valorEmEuro !== null && <span>≈ {formatarMoedaEUR(valorEmEuro)}</span>}
-                            {valorEmEuro !== null && valorEmDolar !== null && <span>•</span>}
-                            {valorEmDolar !== null && <span>≈ {formatarMoedaUSD(valorEmDolar)}</span>}
-                          </div>
+                          <strong>{formatarMoeda(precoFinal, pacote.moeda)}</strong>
+                          {valoresConvertidos.length > 0 && (
+                            <div className="moedas-estrangeiras">
+                              {valoresConvertidos.map((texto, idx) => (
+                                <span key={texto}>
+                                  {idx > 0 && ' • '}
+                                  {texto}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </>
                       ) : (
                         <strong style={{ fontSize: 15 }}>Sob Consulta</strong>

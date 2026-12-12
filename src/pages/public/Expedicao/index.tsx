@@ -1,14 +1,13 @@
 // src/pages/public/Expedicao/index.tsx
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '@/services/supabase';
-import type { Expedicao, Roteiro } from '@/types';
+import type { Expedicao, Moeda, Roteiro } from '@/types';
 import { formatarEstiloWhatsApp } from '@/pages/admin/Expedicoes/expedicaoForm';
 import {
-  formatarMoedaBRL,
-  formatarMoedaEUR,
-  formatarMoedaUSD,
+  formatarMoeda,
   obterOpcoesAcomodacao,
+  obterValoresConvertidos,
   type CamposPreco,
   type TipoAcomodacao,
 } from '@/utils/precos';
@@ -23,6 +22,7 @@ interface Pacote extends CamposPreco {
   nome?: string;
   titulo?: string;
   subtitulo?: string;
+  moeda?: Moeda;
   lote_atual?: number | null;
   pacote_lotes?: PacoteLote[];
   data_inicio?: string;
@@ -33,6 +33,8 @@ interface Pacote extends CamposPreco {
 
 export function ExpedicaoPublica() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pacoteIdUrl = searchParams.get('pacote');
 
   const [expedicao, setExpedicao] = useState<Expedicao | null>(null);
   const [roteiros, setRoteiros] = useState<Roteiro[]>([]);
@@ -88,7 +90,11 @@ export function ExpedicaoPublica() {
     setLoading(true);
     const [expRes, rotRes, pacRes, dolarRes] = await Promise.all([
       supabase.from('expedicoes').select('*').eq('id', expId).single(),
-      supabase.from('roteiros').select('*').eq('expedicao_id', expId).order('dia', { ascending: true }),
+      supabase
+        .from('roteiros')
+        .select('*')
+        .eq('expedicao_id', expId)
+        .order('dia', { ascending: true }),
       supabase
         .from('pacotes')
         .select(`
@@ -103,7 +109,7 @@ export function ExpedicaoPublica() {
         `)
         .eq('expedicao_id', expId)
         .eq('oculto', false)
-        .order('created_at', { ascending: true }),
+        .order('data_inicio', { ascending: true }),
       fetch('https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL')
         .then((res) => res.json())
         .catch(() => null),
@@ -117,8 +123,18 @@ export function ExpedicaoPublica() {
     }
 
     if (pacRes.data && pacRes.data.length > 0) {
-      setPacotes(pacRes.data as Pacote[]);
-      const disponivel = pacRes.data.find((p: Pacote) => p.status !== 'Esgotado') || pacRes.data[0];
+      const listaPacotes = pacRes.data as Pacote[];
+      setPacotes(listaPacotes);
+
+      const pacoteDaUrl = pacoteIdUrl
+        ? listaPacotes.find((p) => p.id === pacoteIdUrl)
+        : null;
+
+      const disponivel =
+        pacoteDaUrl ||
+        listaPacotes.find((p) => p.status !== 'Esgotado') ||
+        listaPacotes[0];
+
       setPacoteSelecionado(disponivel);
     } else {
       setPacotes([]);
@@ -179,15 +195,22 @@ export function ExpedicaoPublica() {
   const opcaoAtiva =
     opcoesAcomodacao.find((o) => o.tipo === acomodacaoSelecionada) || opcoesAcomodacao[0] || null;
   const precoFinal = opcaoAtiva?.preco || null;
+  const moedaPacote = pacoteSelecionado?.moeda;
 
-  const valorEmDolar = precoFinal && cotacaoDolar ? precoFinal / cotacaoDolar : null;
-  const valorEmEuro = precoFinal && cotacaoEuro ? precoFinal / cotacaoEuro : null;
+  const valoresConvertidos = precoFinal
+    ? obterValoresConvertidos(precoFinal, moedaPacote, {
+        usdBrl: cotacaoDolar,
+        eurBrl: cotacaoEuro,
+      })
+    : [];
 
   const detalhesWhats = [
     pacoteSelecionado
       ? `Saída: ${formatarPeriodo(pacoteSelecionado.data_inicio, pacoteSelecionado.data_fim, pacoteSelecionado.duracao)}`
       : null,
-    opcaoAtiva ? `Acomodação: ${opcaoAtiva.label} (${formatarMoedaBRL(opcaoAtiva.preco)})` : null,
+    opcaoAtiva
+      ? `Acomodação: ${opcaoAtiva.label} (${formatarMoeda(opcaoAtiva.preco, moedaPacote)})`
+      : null,
   ]
     .filter(Boolean)
     .join(' | ');
@@ -267,7 +290,10 @@ export function ExpedicaoPublica() {
                     key={pac.id}
                     type="button"
                     className={`pacote-btn ${pacoteSelecionado?.id === pac.id ? 'selected' : ''}`}
-                    onClick={() => setPacoteSelecionado(pac)}
+                    onClick={() => {
+                      setPacoteSelecionado(pac);
+                      setSearchParams({ pacote: pac.id }, { replace: true });
+                    }}
                   >
                     <span>{pac.nome || pac.titulo}</span>
                     <span style={{ fontSize: 12, opacity: 0.8 }}>
@@ -307,10 +333,10 @@ export function ExpedicaoPublica() {
               </span>
 
               <div className="summary-price-value">
-                {precoFinal ? formatarMoedaBRL(precoFinal) : 'Sob Consulta'}
+                {precoFinal ? formatarMoeda(precoFinal, moedaPacote) : 'Sob Consulta'}
               </div>
 
-              {precoFinal && (valorEmEuro !== null || valorEmDolar !== null) && (
+              {precoFinal && valoresConvertidos.length > 0 && (
                 <div
                   style={{
                     display: 'flex',
@@ -322,9 +348,12 @@ export function ExpedicaoPublica() {
                     fontWeight: 500,
                   }}
                 >
-                  {valorEmEuro !== null && <span>≈ {formatarMoedaEUR(valorEmEuro)}</span>}
-                  {valorEmEuro !== null && valorEmDolar !== null && <span>•</span>}
-                  {valorEmDolar !== null && <span>≈ {formatarMoedaUSD(valorEmDolar)}</span>}
+                  {valoresConvertidos.map((texto, idx) => (
+                    <span key={texto}>
+                      {idx > 0 && '• '}
+                      {texto}
+                    </span>
+                  ))}
                 </div>
               )}
 

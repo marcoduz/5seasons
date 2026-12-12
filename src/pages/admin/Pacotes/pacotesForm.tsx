@@ -2,8 +2,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/services/supabase';
-import type { Pacote, PacoteLote } from '@/types';
-import { obterPrecoPrioritario } from '@/utils/precos';
+import type { Moeda, Pacote, PacoteLote } from '@/types';
+import {
+  MOEDAS_OPCOES,
+  formatarMoeda,
+  normalizarMoeda,
+  obterPrecoPrioritario,
+  obterSimboloMoeda,
+} from '@/utils/precos';
 import '../admin-theme.css';
 
 type Tab = 'geral' | 'valores';
@@ -23,6 +29,7 @@ const EMPTY_FORM = {
   data_inicio: '',
   data_fim: '',
   vagas: 0,
+  moeda: 'BRL' as Moeda,
   preco_compartilhado: 0,
   preco_triplo: 0,
   preco_duplo: 0,
@@ -35,7 +42,7 @@ const EMPTY_FORM = {
   oculto: false,
 };
 
-function formatarParaMoeda(valor: number | null | undefined): string {
+function formatarParaInput(valor: number | null | undefined): string {
   if (valor === null || valor === undefined || isNaN(valor) || valor === 0) return '';
   return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -101,6 +108,7 @@ export function PacoteForm() {
           data_inicio: p.data_inicio || '',
           data_fim: p.data_fim || '',
           vagas: p.vagas || 0,
+          moeda: normalizarMoeda(p.moeda),
           preco_compartilhado: p.preco_compartilhado || 0,
           preco_triplo: p.preco_triplo || 0,
           preco_duplo: p.preco_duplo || 0,
@@ -237,6 +245,7 @@ export function PacoteForm() {
       promocao_inicio: form.promocao_inicio || null,
       promocao_fim: form.promocao_fim || null,
       lote_atual: form.lote_atual,
+      moeda: form.moeda,
       preco_compartilhado: loteAtivo.preco_compartilhado || null,
       preco_triplo: loteAtivo.preco_triplo || null,
       preco_duplo: loteAtivo.preco_duplo || null,
@@ -295,6 +304,7 @@ export function PacoteForm() {
     );
   }
 
+  const simboloMoeda = obterSimboloMoeda(form.moeda);
   const loteAtivoInfo = lotes.find((l) => l.lote_numero === form.lote_atual) || lotes[0];
 
   const resumoPrecosAtivos = [
@@ -514,7 +524,7 @@ export function PacoteForm() {
                   Status Atual do Lote em Vigor
                 </span>
                 <h4 style={{ margin: 0, fontFamily: 'var(--heading)', fontSize: '20px', color: 'var(--forest-deep)' }}>
-                  Lote {form.lote_atual || 1}
+                  Lote {form.lote_atual || 1} ({form.moeda})
                 </h4>
                 <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
                   Vagas ocupadas no momento: <strong>{vagasOcupadas}</strong>
@@ -539,7 +549,7 @@ export function PacoteForm() {
                         {item.label}
                       </span>
                       <strong style={{ fontSize: '15px', color: 'var(--forest-deep)' }}>
-                        R$ {formatarParaMoeda(item.valor)}
+                        {formatarMoeda(item.valor!, form.moeda)}
                       </strong>
                     </div>
                   ))
@@ -549,6 +559,25 @@ export function PacoteForm() {
                   </span>
                 )}
               </div>
+            </div>
+
+            {/* Seletor da Moeda Principal do Pacote */}
+            <div className="ui-field" style={{ maxWidth: '300px', marginBottom: '24px' }}>
+              <label htmlFor="pacoteMoeda">Moeda dos Valores</label>
+              <select
+                id="pacoteMoeda"
+                value={form.moeda}
+                onChange={(e) => updateField('moeda', normalizarMoeda(e.target.value))}
+              >
+                {MOEDAS_OPCOES.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <span className="ui-hint">
+                No site, o valor principal será exibido nesta moeda e as demais aparecerão convertidas abaixo.
+              </span>
             </div>
 
             <h3 style={{ fontFamily: 'var(--heading)', fontSize: 16, color: 'var(--forest-deep)', margin: '0 0 6px' }}>
@@ -612,20 +641,20 @@ export function PacoteForm() {
 
                     <div className="ui-form-row">
                       <div className="ui-field">
-                        <label>Quarto Compartilhado (R$)</label>
+                        <label>Quarto Compartilhado ({simboloMoeda})</label>
                         <input
                           type="text"
                           placeholder="4 ou mais pessoas"
-                          value={lote.preco_compartilhado ? formatarParaMoeda(lote.preco_compartilhado) : ''}
+                          value={lote.preco_compartilhado ? formatarParaInput(lote.preco_compartilhado) : ''}
                           onChange={(e) => updateLote(index, 'preco_compartilhado', moedaParaNumero(e.target.value))}
                         />
                       </div>
                       <div className="ui-field">
-                        <label>Quarto Triplo (R$)</label>
+                        <label>Quarto Triplo ({simboloMoeda})</label>
                         <input
                           type="text"
                           placeholder="3 pessoas"
-                          value={lote.preco_triplo ? formatarParaMoeda(lote.preco_triplo) : ''}
+                          value={lote.preco_triplo ? formatarParaInput(lote.preco_triplo) : ''}
                           onChange={(e) => updateLote(index, 'preco_triplo', moedaParaNumero(e.target.value))}
                         />
                       </div>
@@ -633,20 +662,20 @@ export function PacoteForm() {
 
                     <div className="ui-form-row">
                       <div className="ui-field">
-                        <label>Quarto Duplo (R$)</label>
+                        <label>Quarto Duplo ({simboloMoeda})</label>
                         <input
                           type="text"
                           placeholder="2 pessoas"
-                          value={lote.preco_duplo ? formatarParaMoeda(lote.preco_duplo) : ''}
+                          value={lote.preco_duplo ? formatarParaInput(lote.preco_duplo) : ''}
                           onChange={(e) => updateLote(index, 'preco_duplo', moedaParaNumero(e.target.value))}
                         />
                       </div>
                       <div className="ui-field">
-                        <label>Quarto Single (R$)</label>
+                        <label>Quarto Single ({simboloMoeda})</label>
                         <input
                           type="text"
                           placeholder="Individual"
-                          value={lote.preco_single ? formatarParaMoeda(lote.preco_single) : ''}
+                          value={lote.preco_single ? formatarParaInput(lote.preco_single) : ''}
                           onChange={(e) => updateLote(index, 'preco_single', moedaParaNumero(e.target.value))}
                         />
                       </div>
@@ -690,7 +719,7 @@ export function PacoteForm() {
                     <option key={l.lote_numero} value={l.lote_numero}>
                       Lote {l.lote_numero}{' '}
                       {prioritario
-                        ? `— R$ ${formatarParaMoeda(prioritario.preco)} (${prioritario.label})`
+                        ? `— ${formatarMoeda(prioritario.preco, form.moeda)} (${prioritario.label})`
                         : '— Não definido'}
                     </option>
                   );

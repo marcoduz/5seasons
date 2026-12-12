@@ -48,6 +48,8 @@ export interface Expedicao {
   conteudo_experiencia?: ConteudoExperiencia;
 }
 
+export type Moeda = 'BRL' | 'USD' | 'EUR';
+
 export interface Pacote {
   id: string;
   nome: string;
@@ -56,6 +58,7 @@ export interface Pacote {
   data_fim: string;
   vagas: number;
   vagas_ocupadas: number;
+  moeda?: Moeda;
   preco_compartilhado?: number | null;
   preco_triplo?: number | null;
   preco_duplo?: number | null;

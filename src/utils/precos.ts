@@ -1,5 +1,5 @@
 // src/utils/precos.ts
-// utilitário evita duplicar a regra de prioridade (compartilhado → triplo → duplo → single) e as funções de formatação de moeda entre a Home e a página da Expedição
+import type { Moeda } from '@/types';
 
 export type TipoAcomodacao = 'compartilhado' | 'triplo' | 'duplo' | 'single';
 
@@ -11,6 +11,7 @@ export interface CamposPreco {
 }
 
 export interface PacoteComPrecos extends CamposPreco {
+  moeda?: Moeda | string | null;
   lote_atual?: number | null;
   pacote_lotes?: (CamposPreco & { lote_numero: number })[];
 }
@@ -21,6 +22,17 @@ export interface OpcaoAcomodacao {
   descricao: string;
   preco: number;
 }
+
+export interface Cotacoes {
+  usdBrl: number | null;
+  eurBrl: number | null;
+}
+
+export const MOEDAS_OPCOES: { value: Moeda; label: string; simbolo: string }[] = [
+  { value: 'BRL', label: 'Real (R$)', simbolo: 'R$' },
+  { value: 'EUR', label: 'Euro (€)', simbolo: '€' },
+  { value: 'USD', label: 'Dólar (US$)', simbolo: 'US$' },
+];
 
 export const ORDEM_ACOMODACOES: {
   tipo: TipoAcomodacao;
@@ -54,16 +66,22 @@ export const ORDEM_ACOMODACOES: {
   },
 ];
 
+export function normalizarMoeda(moeda?: string | null): Moeda {
+  if (moeda === 'EUR' || moeda === 'USD' || moeda === 'BRL') return moeda;
+  return 'BRL';
+}
+
+export function obterSimboloMoeda(moeda?: string | null): string {
+  const m = normalizarMoeda(moeda);
+  return MOEDAS_OPCOES.find((opt) => opt.value === m)?.simbolo || 'R$';
+}
+
 function extrairNumeroValido(valor: number | string | null | undefined): number {
   if (valor === null || valor === undefined || valor === '') return 0;
   const num = Number(valor);
   return Number.isFinite(num) && num > 0 ? num : 0;
 }
 
-/**
- * Retorna todas as acomodações disponíveis (> 0) de um pacote,
- * respeitando o lote atual (quando houver) e a ordem de prioridade.
- */
 export function obterOpcoesAcomodacao(pacote: PacoteComPrecos | null | undefined): OpcaoAcomodacao[] {
   if (!pacote) return [];
 
@@ -94,9 +112,6 @@ export function obterOpcoesAcomodacao(pacote: PacoteComPrecos | null | undefined
   return opcoes;
 }
 
-/**
- * Retorna a opção de maior prioridade disponível (Compartilhado -> Triplo -> Duplo -> Single).
- */
 export function obterPrecoPrioritario(pacote: PacoteComPrecos | null | undefined): OpcaoAcomodacao | null {
   const opcoes = obterOpcoesAcomodacao(pacote);
   return opcoes[0] || null;
@@ -112,4 +127,50 @@ export function formatarMoedaUSD(valor: number) {
 
 export function formatarMoedaEUR(valor: number) {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(valor);
+}
+
+export function formatarMoeda(valor: number, moeda?: string | null): string {
+  const m = normalizarMoeda(moeda);
+  if (m === 'EUR') return formatarMoedaEUR(valor);
+  if (m === 'USD') return formatarMoedaUSD(valor);
+  return formatarMoedaBRL(valor);
+}
+
+/**
+ * Retorna os valores convertidos formatados (ex: ["≈ R$ 24.500,00", "≈ $4,200.00"]),
+ * sempre priorizando BRL quando a moeda original for estrangeira.
+ */
+export function obterValoresConvertidos(
+  valor: number,
+  moedaOriginal: string | null | undefined,
+  cotacoes: Cotacoes
+): string[] {
+  if (!valor || valor <= 0) return [];
+
+  const moeda = normalizarMoeda(moedaOriginal);
+  const { usdBrl, eurBrl } = cotacoes;
+  const resultados: string[] = [];
+
+  if (moeda === 'BRL') {
+    if (eurBrl) resultados.push(`≈ ${formatarMoedaEUR(valor / eurBrl)}`);
+    if (usdBrl) resultados.push(`≈ ${formatarMoedaUSD(valor / usdBrl)}`);
+    return resultados;
+  }
+
+  if (moeda === 'EUR') {
+    if (eurBrl) {
+      const emReais = valor * eurBrl;
+      resultados.push(`≈ ${formatarMoedaBRL(emReais)}`);
+      if (usdBrl) resultados.push(`≈ ${formatarMoedaUSD(emReais / usdBrl)}`);
+    }
+    return resultados;
+  }
+
+  // USD
+  if (usdBrl) {
+    const emReais = valor * usdBrl;
+    resultados.push(`≈ ${formatarMoedaBRL(emReais)}`);
+    if (eurBrl) resultados.push(`≈ ${formatarMoedaEUR(emReais / eurBrl)}`);
+  }
+  return resultados;
 }
