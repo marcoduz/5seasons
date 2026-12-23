@@ -29,6 +29,22 @@ interface Pacote extends CamposPreco {
   data_fim?: string;
   duracao: string;
   status: string;
+  vagas?: number;
+  vagas_ocupadas?: number;
+}
+
+function isPacoteEsgotado(pacote?: Pacote | null): boolean {
+  if (!pacote) return false;
+  if (pacote.status === 'Esgotado') return true;
+  if (
+    typeof pacote.vagas === 'number' &&
+    pacote.vagas > 0 &&
+    typeof pacote.vagas_ocupadas === 'number' &&
+    pacote.vagas_ocupadas >= pacote.vagas
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export function ExpedicaoPublica() {
@@ -132,7 +148,7 @@ export function ExpedicaoPublica() {
 
       const disponivel =
         pacoteDaUrl ||
-        listaPacotes.find((p) => p.status !== 'Esgotado') ||
+        listaPacotes.find((p) => !isPacoteEsgotado(p)) ||
         listaPacotes[0];
 
       setPacoteSelecionado(disponivel);
@@ -204,7 +220,11 @@ export function ExpedicaoPublica() {
       })
     : [];
 
+  const pacoteAtualEsgotado = isPacoteEsgotado(pacoteSelecionado);
+  const nomePacoteWhats = pacoteSelecionado?.nome || pacoteSelecionado?.titulo;
+
   const detalhesWhats = [
+    nomePacoteWhats ? `Pacote: ${nomePacoteWhats}` : null,
     pacoteSelecionado
       ? `Saída: ${formatarPeriodo(pacoteSelecionado.data_inicio, pacoteSelecionado.data_fim, pacoteSelecionado.duracao)}`
       : null,
@@ -215,7 +235,10 @@ export function ExpedicaoPublica() {
     .filter(Boolean)
     .join(' | ');
 
-  const msgWhats = `Olá! Tenho interesse na expedição *${expedicao.nome}*${detalhesWhats ? ` (${detalhesWhats})` : ''}. Poderia me passar mais informações?`;
+  const msgWhats = pacoteAtualEsgotado
+    ? `Olá! Vi que a expedição *${expedicao.nome}* está com as vagas esgotadas${detalhesWhats ? ` (${detalhesWhats})` : ''}. Gostaria de entrar na *lista de espera* caso surja alguma desistência ou nova saída!`
+    : `Olá! Tenho interesse na expedição *${expedicao.nome}*${detalhesWhats ? ` (${detalhesWhats})` : ''}. Poderia me passar mais informações?`;
+
   const linkWhats = `https://wa.me/5554996468737?text=${encodeURIComponent(msgWhats)}`;
 
   // Motor de Temas dinâmico
@@ -285,22 +308,28 @@ export function ExpedicaoPublica() {
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, color: '#cbd5e1' }}>
                   Escolha a saída / pacote:
                 </span>
-                {pacotes.map((pac) => (
-                  <button
-                    key={pac.id}
-                    type="button"
-                    className={`pacote-btn ${pacoteSelecionado?.id === pac.id ? 'selected' : ''}`}
-                    onClick={() => {
-                      setPacoteSelecionado(pac);
-                      setSearchParams({ pacote: pac.id }, { replace: true });
-                    }}
-                  >
-                    <span>{pac.nome || pac.titulo}</span>
-                    <span style={{ fontSize: 12, opacity: 0.8 }}>
-                      {formatarPeriodo(pac.data_inicio, pac.data_fim, pac.duracao)}
-                    </span>
-                  </button>
-                ))}
+                {pacotes.map((pac) => {
+                  const esgotado = isPacoteEsgotado(pac);
+                  return (
+                    <button
+                      key={pac.id}
+                      type="button"
+                      className={`pacote-btn ${pacoteSelecionado?.id === pac.id ? 'selected' : ''} ${esgotado ? 'is-esgotado' : ''}`}
+                      onClick={() => {
+                        setPacoteSelecionado(pac);
+                        setSearchParams({ pacote: pac.id }, { replace: true });
+                      }}
+                    >
+                      <span className="pacote-btn-info">
+                        <span>{pac.nome || pac.titulo}</span>
+                        {esgotado && <span className="pacote-badge-esgotado">Esgotado</span>}
+                      </span>
+                      <span className="pacote-btn-date">
+                        {formatarPeriodo(pac.data_inicio, pac.data_fim, pac.duracao)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -327,12 +356,14 @@ export function ExpedicaoPublica() {
 
             <div className="summary-price-box">
               <span className="summary-price-label">
-                {pacoteSelecionado?.lote_atual
-                  ? `${pacoteSelecionado.lote_atual}º Lote · Investimento por pessoa`
-                  : pacoteSelecionado?.nome || pacoteSelecionado?.titulo || 'Investimento por pessoa'}
+                {pacoteAtualEsgotado
+                  ? 'Valor de referência · Vagas esgotadas'
+                  : pacoteSelecionado?.lote_atual
+                    ? `${pacoteSelecionado.lote_atual}º Lote · Investimento por pessoa`
+                    : pacoteSelecionado?.nome || pacoteSelecionado?.titulo || 'Investimento por pessoa'}
               </span>
 
-              <div className="summary-price-value">
+              <div className={`summary-price-value ${pacoteAtualEsgotado ? 'is-esgotado' : ''}`}>
                 {precoFinal ? formatarMoeda(precoFinal, moedaPacote) : 'Sob Consulta'}
               </div>
 
@@ -417,12 +448,29 @@ export function ExpedicaoPublica() {
               </ul>
             )}
 
-            <a href={linkWhats} target="_blank" rel="noreferrer" className="btn-cta">
-              Quero me inscrever
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
+            <a
+              href={linkWhats}
+              target="_blank"
+              rel="noreferrer"
+              className={`btn-cta ${pacoteAtualEsgotado ? 'is-waitlist' : ''}`}
+            >
+              {pacoteAtualEsgotado ? (
+                <>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  Entrar na lista de espera
+                </>
+              ) : (
+                <>
+                  Quero me inscrever
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </>
+              )}
             </a>
           </div>
         </div>

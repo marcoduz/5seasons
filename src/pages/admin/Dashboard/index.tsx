@@ -54,17 +54,32 @@ export function AdminDashboard() {
       const pacotesComOcupacao = pacotes.map(p => {
         const vagas = p.vagas || 0;
         const ocupadas = p.vagas_ocupadas || 0;
-        totalVagasGeral += vagas;
-        totalOcupadasGeral += ocupadas;
+        const isEsgotado = p.status === 'Esgotado' || (vagas > 0 && ocupadas >= vagas);
 
-        const porcentagem = vagas > 0 ? Math.round((ocupadas / vagas) * 100) : 0;
-        return { ...p, ocupadas, porcentagem };
+        // Se estiver esgotado (manual ou por lotação), contabiliza 100% das vagas do pacote
+        const ocupadasContabilizadas = isEsgotado ? vagas : ocupadas;
+        totalVagasGeral += vagas;
+        totalOcupadasGeral += ocupadasContabilizadas;
+
+        const porcentagem = isEsgotado
+          ? 100
+          : vagas > 0
+            ? Math.min(100, Math.round((ocupadas / vagas) * 100))
+            : 0;
+
+        return { ...p, ocupadas, isEsgotado, porcentagem };
       });
 
       const ocupacaoGlobal = totalVagasGeral > 0 ? (totalOcupadasGeral / totalVagasGeral) * 100 : 0;
       setTaxaOcupacao(Math.round(ocupacaoGlobal));
 
-      const top3 = pacotesComOcupacao.sort((a, b) => b.porcentagem - a.porcentagem).slice(0, 3);
+      const top3 = pacotesComOcupacao
+        .sort((a, b) => {
+          if (b.porcentagem !== a.porcentagem) return b.porcentagem - a.porcentagem;
+          if (a.isEsgotado !== b.isEsgotado) return a.isEsgotado ? -1 : 1;
+          return b.ocupadas - a.ocupadas;
+        })
+        .slice(0, 3);
       setTopPacotes(top3);
 
       setUltimasReservas(ultimasRes.data || []);
@@ -213,20 +228,26 @@ export function AdminDashboard() {
                 ) : (
                   topPacotes.map(pacote => {
                     let barClass = 'oc-bar';
-                    if (pacote.porcentagem === 100) barClass += ' esgotado';
+                    if (pacote.isEsgotado || pacote.porcentagem >= 100) barClass += ' esgotado';
                     else if (pacote.porcentagem >= 80) barClass += ' esgotando';
+
+                    const esgotadoManual = pacote.status === 'Esgotado' && pacote.ocupadas < pacote.vagas;
 
                     return (
                       <div className="ocupacao-item" key={pacote.id}>
                         <div className="oc-header">
                           <span>{pacote.nome}</span>
-                          <span>{pacote.porcentagem}%</span>
+                          <span style={pacote.isEsgotado ? { color: 'var(--danger-text)' } : undefined}>
+                            {pacote.isEsgotado ? 'Esgotado' : `${pacote.porcentagem}%`}
+                          </span>
                         </div>
                         <div className="oc-track">
                           <div className={barClass} style={{ width: `${pacote.porcentagem}%` }}></div>
                         </div>
                         <div className="oc-sub" style={{ marginTop: '4px' }}>
-                          {pacote.ocupadas} de {pacote.vagas} vagas preenchidas
+                          {esgotadoManual
+                            ? `Marcado como esgotado (${pacote.ocupadas} de ${pacote.vagas} vagas registradas)`
+                            : `${pacote.ocupadas} de ${pacote.vagas} vagas preenchidas`}
                         </div>
                       </div>
                     );

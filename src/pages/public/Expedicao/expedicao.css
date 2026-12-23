@@ -202,6 +202,10 @@
   line-height: 1.15;
 }
 
+.summary-price-value.is-esgotado {
+  opacity: 0.75;
+}
+
 .summary-list {
   list-style: none;
   padding: 0;
@@ -251,6 +255,18 @@
   transform: translateY(-2px);
 }
 
+.btn-cta.is-waitlist {
+  background-color: transparent !important;
+  color: var(--theme-secondary, #fdb17f) !important;
+  border: 1.5px solid var(--theme-secondary, #fdb17f) !important;
+}
+
+.btn-cta.is-waitlist:hover {
+  background-color: var(--theme-secondary, #fdb17f) !important;
+  color: #151e1b !important;
+  filter: none;
+}
+
 .pacote-selector {
   display: flex;
   flex-direction: column;
@@ -282,6 +298,79 @@
   background: rgba(255, 255, 255, 0.16);
   border-color: var(--theme-secondary, #fdb17f);
   font-weight: 600;
+}
+
+.pacote-btn-info {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pacote-btn-date {
+  font-size: 12px;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.pacote-badge-esgotado {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+.pacote-btn.is-esgotado {
+  opacity: 0.78;
+}
+
+.pacote-btn.is-esgotado.selected {
+  opacity: 1;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.65);
+}
+
+.waitlist-banner {
+  background: rgba(239, 68, 68, 0.13);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+}
+
+.waitlist-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #fecaca;
+}
+
+.waitlist-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #f87171;
+  flex-shrink: 0;
+}
+
+.waitlist-banner-text {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #e2e8f0;
 }
 
 /* =========================================

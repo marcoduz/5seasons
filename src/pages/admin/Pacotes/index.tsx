@@ -135,12 +135,13 @@ export function PacotesList() {
         (pacote.data_inicio <= dataFiltro && pacote.data_fim >= dataFiltro);
 
       // 4. Filtro por Vagas
-      const temVagas = (pacote.vagas_ocupadas || 0) < pacote.vagas;
+      const esgotadoPorVagas = pacote.vagas > 0 && (pacote.vagas_ocupadas || 0) >= pacote.vagas;
+      const isEsgotado = pacote.status === "Esgotado" || esgotadoPorVagas;
       let matchVagas = true;
       if (vagasFiltro === "com_vagas") {
-        matchVagas = temVagas && pacote.status === "Ativo";
+        matchVagas = !isEsgotado && pacote.vagas > 0 && pacote.status === "Ativo";
       } else if (vagasFiltro === "esgotado") {
-        matchVagas = !temVagas || pacote.status === "Esgotado";
+        matchVagas = isEsgotado;
       }
 
       // 5. Filtro de Visibilidade
@@ -466,7 +467,8 @@ export function PacotesList() {
               </thead>
               <tbody>
                 {pacotesFiltrados.map((pacote) => {
-                  const esgotado = (pacote.vagas_ocupadas || 0) >= pacote.vagas;
+                  const esgotadoPorVagas = pacote.vagas > 0 && (pacote.vagas_ocupadas || 0) >= pacote.vagas;
+                  const esgotado = pacote.status === "Esgotado" || esgotadoPorVagas;
                   const isOculto = pacote.oculto === true;
 
                   const opcoesPreco = obterOpcoesAcomodacao(pacote);
@@ -620,7 +622,7 @@ export function PacotesList() {
                             ...badgeStyle,
                           }}
                         >
-                          {esgotado ? "Esgotado" : pacote.status}
+                          {pacote.status === "Ativo" && esgotadoPorVagas ? "Esgotado" : pacote.status}
                         </span>
                       </td>
                       <td>
