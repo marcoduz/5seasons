@@ -29,6 +29,110 @@ interface Pacote extends CamposPreco {
   data_fim?: string;
   duracao: string;
   status: string;
+  vagas?: number;
+  vagas_ocupadas?: number;
+}
+
+type StatusEfetivo = 'Ativo' | 'Em breve' | 'Esgotado' | 'Encerrado' | 'Cancelado';
+
+interface StatusVisualConfig {
+  classe: string;
+  badge: string;
+  bannerTitulo: string;
+  precoLabelComValor: string;
+  precoLabelSemValor: string;
+  esmaecerPreco: boolean;
+  ctaLabel: string;
+  ctaIcon: 'clock' | 'bell' | 'calendar' | 'message';
+}
+
+const STATUS_PRIORIDADE: Record<StatusEfetivo, number> = {
+  Ativo: 0,
+  'Em breve': 1,
+  Esgotado: 2,
+  Encerrado: 3,
+  Cancelado: 4,
+};
+
+const STATUS_VISUAL: Record<Exclude<StatusEfetivo, 'Ativo'>, StatusVisualConfig> = {
+  'Em breve': {
+    classe: 'status-em-breve',
+    badge: 'Em breve',
+    bannerTitulo: 'Pré-lançamento · Em breve',
+    precoLabelComValor: 'Pré-lançamento · Valor previsto',
+    precoLabelSemValor: 'Pré-lançamento · Inscrições em breve',
+    esmaecerPreco: false,
+    ctaLabel: 'Quero ser avisado',
+    ctaIcon: 'bell',
+  },
+  Esgotado: {
+    classe: 'status-esgotado',
+    badge: 'Esgotado',
+    bannerTitulo: 'Vagas esgotadas para esta saída',
+    precoLabelComValor: 'Valor de referência · Vagas esgotadas',
+    precoLabelSemValor: 'Vagas esgotadas',
+    esmaecerPreco: true,
+    ctaLabel: 'Entrar na lista de espera',
+    ctaIcon: 'clock',
+  },
+  Encerrado: {
+    classe: 'status-encerrado',
+    badge: 'Encerrado',
+    bannerTitulo: 'Inscrições encerradas',
+    precoLabelComValor: 'Saída encerrada · Valor de referência',
+    precoLabelSemValor: 'Saída encerrada',
+    esmaecerPreco: true,
+    ctaLabel: 'Consultar próximas datas',
+    ctaIcon: 'calendar',
+  },
+  Cancelado: {
+    classe: 'status-cancelado',
+    badge: 'Cancelado',
+    bannerTitulo: 'Saída cancelada',
+    precoLabelComValor: 'Saída cancelada',
+    precoLabelSemValor: 'Saída cancelada',
+    esmaecerPreco: true,
+    ctaLabel: 'Falar com a equipe',
+    ctaIcon: 'message',
+  },
+};
+
+function obterStatusEfetivo(pacote?: Pacote | null): StatusEfetivo {
+  if (!pacote) return 'Ativo';
+  if (pacote.status === 'Cancelado') return 'Cancelado';
+  if (pacote.status === 'Encerrado') return 'Encerrado';
+  if (pacote.status === 'Em breve') return 'Em breve';
+  if (
+    pacote.status === 'Esgotado' ||
+    (typeof pacote.vagas === 'number' &&
+      pacote.vagas > 0 &&
+      typeof pacote.vagas_ocupadas === 'number' &&
+      pacote.vagas_ocupadas >= pacote.vagas)
+  ) {
+    return 'Esgotado';
+  }
+  return 'Ativo';
+}
+
+function montarMensagemWhatsApp(
+  status: StatusEfetivo,
+  nomeExpedicao: string,
+  detalhes: string
+): string {
+  const blocoDetalhes = detalhes ? ` (${detalhes})` : '';
+
+  switch (status) {
+    case 'Esgotado':
+      return `Olá! Vi que a expedição *${nomeExpedicao}* está com as vagas esgotadas${blocoDetalhes}. Gostaria de entrar na *lista de espera* caso surja alguma desistência ou nova saída!`;
+    case 'Em breve':
+      return `Olá! Vi que a expedição *${nomeExpedicao}* está em *pré-lançamento (Em breve)*${blocoDetalhes}. Gostaria de ser avisado em primeira mão assim que as inscrições abrirem!`;
+    case 'Encerrado':
+      return `Olá! Vi que a saída da expedição *${nomeExpedicao}* já foi *encerrada*${blocoDetalhes}. Vocês têm previsão de novas datas ou próximas turmas para esse destino?`;
+    case 'Cancelado':
+      return `Olá! Vi que a saída da expedição *${nomeExpedicao}* foi cancelada${blocoDetalhes}. Gostaria de conhecer outras datas ou expedições disponíveis!`;
+    default:
+      return `Olá! Tenho interesse na expedição *${nomeExpedicao}*${blocoDetalhes}. Poderia me passar mais informações?`;
+  }
 }
 
 export function ExpedicaoPublica() {
@@ -132,8 +236,11 @@ export function ExpedicaoPublica() {
 
       const disponivel =
         pacoteDaUrl ||
-        listaPacotes.find((p) => p.status !== 'Esgotado') ||
-        listaPacotes[0];
+        [...listaPacotes].sort(
+          (a, b) =>
+            STATUS_PRIORIDADE[obterStatusEfetivo(a)] -
+            STATUS_PRIORIDADE[obterStatusEfetivo(b)]
+        )[0];
 
       setPacoteSelecionado(disponivel);
     } else {
@@ -204,7 +311,12 @@ export function ExpedicaoPublica() {
       })
     : [];
 
+  const statusAtual = obterStatusEfetivo(pacoteSelecionado);
+  const statusConfig = statusAtual !== 'Ativo' ? STATUS_VISUAL[statusAtual] : null;
+  const nomePacoteWhats = pacoteSelecionado?.nome || pacoteSelecionado?.titulo;
+
   const detalhesWhats = [
+    nomePacoteWhats ? `Pacote: ${nomePacoteWhats}` : null,
     pacoteSelecionado
       ? `Saída: ${formatarPeriodo(pacoteSelecionado.data_inicio, pacoteSelecionado.data_fim, pacoteSelecionado.duracao)}`
       : null,
@@ -215,7 +327,7 @@ export function ExpedicaoPublica() {
     .filter(Boolean)
     .join(' | ');
 
-  const msgWhats = `Olá! Tenho interesse na expedição *${expedicao.nome}*${detalhesWhats ? ` (${detalhesWhats})` : ''}. Poderia me passar mais informações?`;
+  const msgWhats = montarMensagemWhatsApp(statusAtual, expedicao.nome, detalhesWhats);
   const linkWhats = `https://wa.me/5554996468737?text=${encodeURIComponent(msgWhats)}`;
 
   // Motor de Temas dinâmico
@@ -285,22 +397,34 @@ export function ExpedicaoPublica() {
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, color: '#cbd5e1' }}>
                   Escolha a saída / pacote:
                 </span>
-                {pacotes.map((pac) => (
-                  <button
-                    key={pac.id}
-                    type="button"
-                    className={`pacote-btn ${pacoteSelecionado?.id === pac.id ? 'selected' : ''}`}
-                    onClick={() => {
-                      setPacoteSelecionado(pac);
-                      setSearchParams({ pacote: pac.id }, { replace: true });
-                    }}
-                  >
-                    <span>{pac.nome || pac.titulo}</span>
-                    <span style={{ fontSize: 12, opacity: 0.8 }}>
-                      {formatarPeriodo(pac.data_inicio, pac.data_fim, pac.duracao)}
-                    </span>
-                  </button>
-                ))}
+                {pacotes.map((pac) => {
+                  const statusPac = obterStatusEfetivo(pac);
+                  const visualPac = statusPac !== 'Ativo' ? STATUS_VISUAL[statusPac] : null;
+
+                  return (
+                    <button
+                      key={pac.id}
+                      type="button"
+                      className={`pacote-btn ${pacoteSelecionado?.id === pac.id ? 'selected' : ''} ${visualPac ? visualPac.classe : ''}`}
+                      onClick={() => {
+                        setPacoteSelecionado(pac);
+                        setSearchParams({ pacote: pac.id }, { replace: true });
+                      }}
+                    >
+                      <span className="pacote-btn-info">
+                        <span>{pac.nome || pac.titulo}</span>
+                        {visualPac && (
+                          <span className={`pacote-status-badge ${visualPac.classe}`}>
+                            {visualPac.badge}
+                          </span>
+                        )}
+                      </span>
+                      <span className="pacote-btn-date">
+                        {formatarPeriodo(pac.data_inicio, pac.data_fim, pac.duracao)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -327,12 +451,16 @@ export function ExpedicaoPublica() {
 
             <div className="summary-price-box">
               <span className="summary-price-label">
-                {pacoteSelecionado?.lote_atual
-                  ? `${pacoteSelecionado.lote_atual}º Lote · Investimento por pessoa`
-                  : pacoteSelecionado?.nome || pacoteSelecionado?.titulo || 'Investimento por pessoa'}
+                {statusConfig
+                  ? precoFinal
+                    ? statusConfig.precoLabelComValor
+                    : statusConfig.precoLabelSemValor
+                  : pacoteSelecionado?.lote_atual
+                    ? `${pacoteSelecionado.lote_atual}º Lote · Investimento por pessoa`
+                    : pacoteSelecionado?.nome || pacoteSelecionado?.titulo || 'Investimento por pessoa'}
               </span>
 
-              <div className="summary-price-value">
+              <div className={`summary-price-value ${statusConfig?.esmaecerPreco ? 'is-muted' : ''}`}>
                 {precoFinal ? formatarMoeda(precoFinal, moedaPacote) : 'Sob Consulta'}
               </div>
 
@@ -417,12 +545,50 @@ export function ExpedicaoPublica() {
               </ul>
             )}
 
-            <a href={linkWhats} target="_blank" rel="noreferrer" className="btn-cta">
-              Quero me inscrever
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
+            <a
+              href={linkWhats}
+              target="_blank"
+              rel="noreferrer"
+              className={`btn-cta ${statusConfig ? `is-alt ${statusConfig.classe}` : ''}`}
+            >
+              {statusConfig ? (
+                <>
+                  {statusConfig.ctaIcon === 'bell' && (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                  )}
+                  {statusConfig.ctaIcon === 'clock' && (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                  )}
+                  {statusConfig.ctaIcon === 'calendar' && (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                  )}
+                  {statusConfig.ctaIcon === 'message' && (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                  )}
+                  {statusConfig.ctaLabel}
+                </>
+              ) : (
+                <>
+                  Quero me inscrever
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </>
+              )}
             </a>
           </div>
         </div>

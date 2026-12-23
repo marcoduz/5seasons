@@ -45,7 +45,7 @@
 
 /* Fica sempre fixo na expedição para não haver saltos na página */
 #main-header.is-transparent-top {
-  position: fixed !important; 
+  position: fixed !important;
   width: 100%;
 }
 
@@ -202,6 +202,10 @@
   line-height: 1.15;
 }
 
+.summary-price-value.is-muted {
+  opacity: 0.72;
+}
+
 .summary-list {
   list-style: none;
   padding: 0;
@@ -251,6 +255,18 @@
   transform: translateY(-2px);
 }
 
+.btn-cta.is-alt {
+  background-color: transparent !important;
+  color: var(--theme-secondary, #fdb17f) !important;
+  border: 1.5px solid var(--theme-secondary, #fdb17f) !important;
+}
+
+.btn-cta.is-alt:hover {
+  background-color: var(--theme-secondary, #fdb17f) !important;
+  color: #151e1b !important;
+  filter: none;
+}
+
 .pacote-selector {
   display: flex;
   flex-direction: column;
@@ -282,6 +298,144 @@
   background: rgba(255, 255, 255, 0.16);
   border-color: var(--theme-secondary, #fdb17f);
   font-weight: 600;
+}
+
+.pacote-btn-info {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pacote-btn-date {
+  font-size: 12px;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+/* Badges de status na lista de saídas */
+.pacote-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+.pacote-status-badge.status-esgotado {
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+.pacote-status-badge.status-em-breve {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.pacote-status-badge.status-encerrado,
+.pacote-status-badge.status-cancelado {
+  background: rgba(148, 163, 184, 0.18);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #cbd5e1;
+}
+
+.pacote-btn.status-esgotado,
+.pacote-btn.status-encerrado,
+.pacote-btn.status-cancelado {
+  opacity: 0.78;
+}
+
+.pacote-btn.selected.status-esgotado {
+  opacity: 1;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.65);
+}
+
+.pacote-btn.selected.status-em-breve {
+  opacity: 1;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.pacote-btn.selected.status-encerrado,
+.pacote-btn.selected.status-cancelado {
+  opacity: 1;
+  background: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.6);
+}
+
+/* Banner de aviso de status no topo do card */
+.status-banner {
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+}
+
+.status-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.status-banner-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-banner-text {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #e2e8f0;
+}
+
+.status-banner.status-esgotado {
+  background: rgba(239, 68, 68, 0.13);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+.status-banner.status-esgotado .status-banner-title {
+  color: #fecaca;
+}
+.status-banner.status-esgotado .status-banner-dot {
+  background-color: #f87171;
+}
+
+.status-banner.status-em-breve {
+  background: rgba(245, 158, 11, 0.13);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+.status-banner.status-em-breve .status-banner-title {
+  color: #fde68a;
+}
+.status-banner.status-em-breve .status-banner-dot {
+  background-color: #fbbf24;
+}
+
+.status-banner.status-encerrado,
+.status-banner.status-cancelado {
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+}
+.status-banner.status-encerrado .status-banner-title,
+.status-banner.status-cancelado .status-banner-title {
+  color: #e2e8f0;
+}
+.status-banner.status-encerrado .status-banner-dot,
+.status-banner.status-cancelado .status-banner-dot {
+  background-color: #94a3b8;
 }
 
 /* =========================================
@@ -893,6 +1047,7 @@
   font-size: 24px;
   cursor: pointer;
 }
+
 /* =========================================
    Seletor de Acomodações em Pílulas 
    ========================================= */
@@ -991,7 +1146,7 @@
   .hero-location, .hero-badges, .hero-pills {
     justify-content: center;
   }
-  
+
   .expedicao-page .hero-title {
     font-size: clamp(32px, 8vw, 42px);
   }
